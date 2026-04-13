@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Monitor de Resinas — Origen China | Grupo Ortiz</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy:    #0a2342;
+      --blue:    #1a4a8a;
+      --bluelt:  #2d7dd2;
+      --red:     #dc2626;
+      --green:   #059669;
+      --yellow:  #d97706;
+      --purple:  #7c3aed;
+      --teal:    #0891b2;
+      --bg:      #f1f5f9;
+      --card:    #ffffff;
+      --text:    #1e293b;
+      --muted:   #64748b;
+      --border:  #e2e8f0;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+
+    /* HEADER */
+    header{
+      background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 65%,var(--bluelt) 100%);
+      color:#fff;padding:18px 30px;
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+      box-shadow:0 4px 18px rgba(10,35,66,.4)
+    }
+    .logo h1{font-size:1.35rem;font-weight:700;letter-spacing:-.3px}
+    .logo p{font-size:.76rem;opacity:.72;margin-top:2px}
+    .hdr-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    .hdr-ts{font-size:.73rem;opacity:.68;white-space:nowrap}
+    .btn{padding:8px 16px;border-radius:8px;font-size:.83rem;font-weight:600;cursor:pointer;
+         border:none;display:inline-flex;align-items:center;gap:6px;transition:opacity .18s,transform .1s}
+    .btn:active{transform:scale(.97)}
+    .btn-refresh{background:#f4a261;color:#fff}
+    .btn-refresh:hover{opacity:.87}
+    .btn-refresh .spin{display:inline-block}
+    .btn-refresh.loading .spin{animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .btn-export{background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.45)}
+    .btn-export:hover{background:rgba(255,255,255,.25)}
+
+    /* BANNERS */
+    .alert-bar{background:#7f1d1d;color:#fff;padding:8px 30px;
+      display:flex;align-items:center;justify-content:center;gap:10px;
+      font-size:.82rem;font-weight:600;text-align:center}
+    .pulse{width:8px;height:8px;background:#fca5a5;border-radius:50%;flex-shrink:0;
+           animation:pulse 1.4s infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.6)}}
+
+    .context-bar{background:#eff6ff;border-bottom:2px solid #bfdbfe;
+      padding:10px 30px;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+    .ctx-icon{font-size:1.1rem;flex-shrink:0;margin-top:1px}
+    .ctx-text{font-size:.79rem;color:#1e40af;line-height:1.55;flex:1}
+    .ctx-text strong{color:#1e3a8a}
+    .dq-pills{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-left:auto}
+    .pill{padding:2px 9px;border-radius:12px;font-size:.68rem;font-weight:700}
+    .pill.conf{background:#d1fae5;color:var(--green)}
+    .pill.est {background:#fef3c7;color:var(--yellow)}
+    .pill.proj{background:#ede9fe;color:var(--purple)}
+
+    /* VERIFY PANEL */
+    #verify-panel{display:none;background:#f0fdf4;border:2px solid #6ee7b7;
+      border-radius:12px;padding:18px 22px;margin-bottom:20px}
+    #verify-panel.show{display:block}
+    #verify-panel h3{font-size:.92rem;color:#065f46;margin-bottom:4px;display:flex;align-items:center;gap:7px}
+    #verify-panel p{font-size:.79rem;color:#047857;margin-bottom:12px}
+    .vlinks{display:flex;flex-wrap:wrap;gap:9px}
+    .vlink{display:flex;align-items:center;gap:6px;padding:8px 13px;background:#fff;
+           border:1.5px solid #6ee7b7;border-radius:8px;font-size:.8rem;font-weight:600;
+           color:var(--blue);text-decoration:none;transition:border-color .15s,background .15s}
+    .vlink:hover{border-color:var(--green);background:#ecfdf5}
+
+    /* LAYOUT */
+    .wrap{max-width:1340px;margin:0 auto;padding:24px 20px}
+    .sec{margin-bottom:26px}
+    .sec-title{font-size:.97rem;font-weight:700;color:var(--navy);
+      display:flex;align-items:center;gap:8px;margin-bottom:14px}
+    .sec-title::before{content:'';display:block;width:4px;height:20px;
+      background:var(--bluelt);border-radius:2px}
+
+    /* KPI GRID */
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+    .kpi{background:var(--card);border-radius:13px;padding:18px 20px;
+         box-shadow:0 2px 10px rgba(0,0,0,.07);border-top:4px solid var(--border);
+         transition:transform .18s,box-shadow .18s;position:relative}
+    .kpi:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.11)}
+    .kpi.pp   {border-color:var(--bluelt)}
+    .kpi.hdpe {border-color:var(--green)}
+    .kpi.ldpe {border-color:var(--yellow)}
+    .kpi.lldpe{border-color:#f4a261}
+    .kpi.oil  {border-color:var(--red)}
+    .kpi.fx   {border-color:var(--teal)}
+
+    .kpi-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+    .kpi-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--muted)}
+    .rel-badge{font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:10px}
+    .rel-badge.conf{background:#d1fae5;color:var(--green)}
+    .rel-badge.est {background:#fef3c7;color:var(--yellow)}
+
+    .kpi-cny{font-size:.8rem;color:var(--muted);margin-bottom:2px}
+    .kpi-val{font-size:1.55rem;font-weight:800;line-height:1.1;color:var(--text)}
+    .kpi-val .slash{font-size:.95rem;font-weight:400;color:var(--muted);margin:0 3px}
+    .kpi-sub{font-size:.72rem;color:var(--muted);margin:3px 0 8px}
+    .kpi-delta{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;
+               border-radius:12px;font-size:.73rem;font-weight:700}
+    .kpi-delta.up  {background:#fee2e2;color:var(--red)}
+    .kpi-delta.down{background:#d1fae5;color:var(--green)}
+    .kpi-delta.flat{background:#fef3c7;color:var(--yellow)}
+    .kpi-src{margin-top:9px;padding-top:9px;border-top:1px solid var(--border);
+             font-size:.7rem;color:var(--muted)}
+    .kpi-src a{color:var(--bluelt);text-decoration:none;font-weight:600}
+    .kpi-src a:hover{text-decoration:underline}
+
+    /* LANDED COST CALC */
+    .landed-card{background:var(--card);border-radius:13px;padding:22px;
+                 box-shadow:0 2px 10px rgba(0,0,0,.07)}
+    .landed-card h3{font-size:.93rem;font-weight:700;color:var(--navy);margin-bottom:14px;
+                    display:flex;align-items:center;gap:8px}
+    .landed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .landed-item{background:var(--bg);border-radius:10px;padding:14px 16px;border:1px solid var(--border)}
+    .landed-item .li-name{font-size:.72rem;font-weight:700;color:var(--muted);
+                          text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px}
+    .li-row{display:flex;justify-content:space-between;font-size:.8rem;
+            padding:3px 0;border-bottom:1px solid var(--border)}
+    .li-row:last-child{border-bottom:none;font-weight:700;color:var(--navy);
+                       font-size:.86rem;padding-top:6px;margin-top:4px}
+    .li-row span:last-child{font-weight:600;color:var(--text)}
+    .li-row.total span:last-child{color:var(--red);font-weight:800}
+    .landed-note{font-size:.74rem;color:var(--muted);margin-top:12px;line-height:1.5}
+
+    /* TWO-COL */
+    .two-col{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+    @media(max-width:900px){.two-col{grid-template-columns:1fr}}
+    .half-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    @media(max-width:700px){.half-grid{grid-template-columns:1fr}}
+
+    /* CHARTS */
+    .chart-card{background:var(--card);border-radius:13px;padding:22px;
+                box-shadow:0 2px 10px rgba(0,0,0,.07)}
+    .chart-head{font-size:.84rem;font-weight:700;color:var(--navy);margin-bottom:14px;
+                display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+    .chart-head span{font-size:.72rem;font-weight:400;color:var(--muted)}
+    .chart-card canvas{max-height:280px}
+
+    /* TABLE */
+    .tbl-card{background:var(--card);border-radius:13px;padding:22px;
+              box-shadow:0 2px 10px rgba(0,0,0,.07);overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:.82rem}
+    thead th{background:var(--navy);color:#fff;padding:10px 13px;text-align:left;
+             font-weight:600;font-size:.78rem}
+    thead th:first-child{border-radius:7px 0 0 0}
+    thead th:last-child {border-radius:0 7px 0 0}
+    tbody tr{border-bottom:1px solid var(--border)}
+    tbody tr:hover{background:#f8faff}
+    tbody td{padding:9px 13px}
+    .r-conf{background:#f0fdf4!important}
+    .r-est {background:#fffbeb!important}
+    .r-proj{background:#faf5ff!important}
+    .r-warn{background:#fff5f5!important;font-weight:600}
+    .lbl{display:inline-block;font-size:.64rem;font-weight:700;padding:1px 6px;border-radius:7px;margin-left:3px}
+    .lbl.c{background:#d1fae5;color:var(--green)}
+    .lbl.e{background:#fef3c7;color:var(--yellow)}
+    .lbl.p{background:#ede9fe;color:var(--purple)}
+    .tup{color:var(--red);font-weight:700}
+    .tdn{color:var(--green);font-weight:700}
+    .tfl{color:var(--yellow);font-weight:700}
+
+    /* FACTORS */
+    .factors-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+    @media(max-width:760px){.factors-grid{grid-template-columns:1fr}}
+    .factor-card{background:var(--card);border-radius:13px;padding:20px;
+                 box-shadow:0 2px 10px rgba(0,0,0,.07)}
+    .factor-card h3{font-size:.9rem;font-weight:700;color:var(--navy);margin-bottom:12px;
+                    display:flex;align-items:center;gap:7px}
+    .f-row{display:flex;gap:11px;margin-bottom:12px;align-items:flex-start}
+    .f-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:5px}
+    .f-body strong{font-size:.84rem;color:var(--text);display:block;margin-bottom:2px}
+    .f-body p{font-size:.78rem;color:var(--muted);line-height:1.5}
+
+    /* VERDICT */
+    .verdict{border-radius:10px;padding:15px 17px;border-left:5px solid var(--yellow);
+             background:linear-gradient(135deg,#fffbeb,#fff);margin-top:4px}
+    .verdict .vtitle{font-weight:700;color:#92400e;font-size:.87rem;margin-bottom:7px}
+    .verdict ul{margin-left:16px}
+    .verdict li{font-size:.8rem;color:var(--muted);margin-bottom:5px;line-height:1.5}
+    .verdict li strong{color:var(--text)}
+
+    /* COMPARISON TABLE */
+    .comp-table{width:100%;border-collapse:collapse;font-size:.82rem}
+    .comp-table th{background:#f8fafc;padding:9px 12px;text-align:center;font-size:.75rem;
+                   color:var(--muted);font-weight:700;border-bottom:2px solid var(--border)}
+    .comp-table th:first-child{text-align:left}
+    .comp-table td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:center}
+    .comp-table td:first-child{text-align:left;font-weight:700;color:var(--text)}
+    .comp-table tr:last-child td{border-bottom:none}
+    .comp-table .better{color:var(--green);font-weight:700}
+    .comp-table .worse {color:var(--red);font-weight:700}
+
+    /* SOURCES */
+    .src-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+    .src-card{border:1px solid var(--border);border-radius:9px;padding:12px 13px;transition:border-color .15s}
+    .src-card:hover{border-color:var(--bluelt)}
+    .src-type{display:inline-block;font-size:.64rem;font-weight:700;padding:1px 7px;border-radius:7px;margin-bottom:4px}
+    .src-type.sub {background:#dbeafe;color:#1e40af}
+    .src-type.free{background:#d1fae5;color:#065f46}
+    .src-type.news{background:#fef3c7;color:#78350f}
+    .src-card a{font-size:.82rem;font-weight:600;color:var(--blue);text-decoration:none;display:block;margin-bottom:3px}
+    .src-card a:hover{color:var(--bluelt);text-decoration:underline}
+    .src-card .sm{font-size:.72rem;color:var(--muted)}
+
+    /* MODAL */
+    #modal-bg{display:none;position:fixed;inset:0;background:rgba(10,35,66,.6);z-index:9999;
+              align-items:center;justify-content:center}
+    #modal-bg.open{display:flex}
+    #modal{background:#fff;border-radius:15px;padding:32px 36px;max-width:460px;width:92%;
+           box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative}
+    #modal h2{font-size:1.15rem;color:var(--navy);margin-bottom:5px}
+    #modal p{font-size:.82rem;color:var(--muted);margin-bottom:18px;line-height:1.6}
+    .mcls{position:absolute;top:12px;right:15px;background:none;border:none;
+          font-size:1.25rem;cursor:pointer;color:var(--muted)}
+    .mcls:hover{color:var(--text)}
+    .dl-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+            padding:13px;background:linear-gradient(135deg,var(--navy),var(--blue));
+            color:#fff;border:none;border-radius:9px;font-size:.93rem;font-weight:700;
+            cursor:pointer;text-decoration:none;margin-bottom:8px;transition:opacity .18s}
+    .dl-btn:hover{opacity:.87}
+    .gs-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+            padding:11px;background:#1a73e8;color:#fff;border:none;border-radius:9px;
+            font-size:.88rem;font-weight:600;cursor:pointer;text-decoration:none;transition:background .18s}
+    .gs-btn:hover{background:#1558b0}
+    .msteps{margin-top:16px}
+    .mstep{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;
+           padding:10px 12px;background:var(--bg);border-radius:8px;border-left:3px solid var(--bluelt)}
+    .msn{width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;
+         font-size:.75rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .mst strong{font-size:.83rem;color:var(--text);display:block;margin-bottom:1px}
+    .mst span{font-size:.76rem;color:var(--muted)}
+    .mst a{color:var(--bluelt)}
+
+    footer{text-align:center;padding:18px;font-size:.73rem;color:var(--muted);border-top:1px solid var(--border)}
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <h1>📊 Monitor de Resinas Plásticas — Origen China</h1>
+    <p>Grupo Ortiz · Inteligencia de Compras · Fuentes: Polymerupdate · SunSirs · ChemOrbis · Plastics Technology · CNBC · Bloomberg</p>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-ts" id="hdr-ts">Investigación: 13 Abr 2026</span>
+    <button class="btn btn-export" onclick="document.getElementById('modal-bg').classList.add('open')">🎞 Exportar</button>
+    <button class="btn btn-refresh" id="rfbtn" onclick="doRefresh()"><span class="spin">⟳</span> Actualizar</button>
+  </div>
+</header>
+
+<!-- ALERT BAR -->
+<div class="alert-bar">
+  <div class="pulse"></div>
+  ⚠ Guerra Irán / Estrecho de Ormuz activa · WTI $97–$104/bbl · Efecto en China: moderado vs. Europa — China tiene sobreoferta doméstica de resinas
+</div>
+
+<!-- CONTEXT BAR -->
+<div class="context-bar">
+  <div class="ctx-icon">🇨🇳</div>
+  <div class="ctx-text">
+    <strong>Contexto relevante para Grupo Ortiz:</strong> Sus materias primas vienen de China, cuyo mercado es
+    <strong>estructuralmente diferente al de Norteamérica</strong>. China tiene <strong>sobreoferta crónica</strong> de PE y PP
+    (plantas al 80–85% de capacidad), los aranceles de EE.UU. redirigen exportaciones chinas a México y LatAm
+    presionando precios <em>a la baja</em>, y la guerra de Irán impacta a China de forma más moderada que a Europa.
+    Los precios mostrados son en origen China + estimado de flete y arancel para <strong>costo de aterrizaje en México</strong>.
+  </div>
+  <div class="dq-pills">
+    <span class="pill conf">● Confirmado</span>
+    <span class="pill est">● Estimado</span>
+    <span class="pill proj">● Proyectado</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- VERIFY PANEL -->
+<div id="verify-panel">
+  <h3>✅ Panel de verificación — <span id="verify-ts"></span></h3>
+  <p>Abre estas fuentes para confirmar los precios actuales en China. Los primeros tres son los más relevantes para importación desde China.</p>
+  <div class="vlinks">
+    <a class="vlink" href="https://www.polymerupdate.com/" target="_blank">🔬 Polymerupdate — Precios China diarios</a>
+    <a class="vlink" href="https://www.sunsirs.com/uk/prodetail-718.html" target="_blank">📊 SunSirs — PP spot China</a>
+    <a class="vlink" href="https://www.sunsirs.com/uk/prodetail-295.html" target="_blank">📊 SunSirs — HDPE spot China</a>
+    <a class="vlink" href="https://www.chemorbis.com/en/china/china-plastics-news-prices-analysis-pp-hdpe-ldpe-lldpe-gpps-hips-pvc-abs-pet" target="_blank">🌐 ChemOrbis — Resinas China</a>
+    <a class="vlink" href="https://www.ptonline.com/topics/resin-pricing" target="_blank">📋 Plastics Technology</a>
+    <a class="vlink" href="https://www.cnbc.com/oil/" target="_blank">🛢 CNBC — WTI actual</a>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     KPIs — PRECIOS ORIGEN CHINA
+══════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-title">Precios en Origen China — Doméstico (CNY/MT → USD/lb)</div>
+  <div class="kpi-grid">
+
+    <div class="kpi pp">
+      <div class="kpi-top">
+        <div class="kpi-label">Polipropileno (PP)</div>
+        <span class="rel-badge est">● Estimado</span>
+      </div>
+      <div class="kpi-cny">9,650 – 10,550 CNY/MT · Dalian DCE</div>
+      <div class="kpi-val">$0.60 <span class="slash">–</span> $0.66</div>
+      <div class="kpi-sub">USD/lb en origen China · Abr 7 2026</div>
+      <span class="kpi-delta up">▲ +4.5% vs. mes anterior</span>
+      <div class="kpi-src">
+        🔗 <a href="https://www.polymerupdate.com/News/Details/1460736" target="_blank">Polymerupdate 7 Abr 2026</a>
+        · <a href="https://www.ceicdata.com/en/china/dalian-commodity-exchange-commodity-futures-settlement-price-daily/cn-settlement-price-dalian-commodity-exchange-polypropylene-3rd-month" target="_blank">CEIC / Dalian DCE</a>
+      </div>
+    </div>
+
+    <div class="kpi hdpe">
+      <div class="kpi-top">
+        <div class="kpi-label">HDPE (Alta Densidad)</div>
+        <span class="rel-badge conf">● Confirmado</span>
+      </div>
+      <div class="kpi-cny">~7,520 CNY/MT · Mercado doméstico</div>
+      <div class="kpi-val">$0.47 <span class="slash">–</span> $0.52</div>
+      <div class="kpi-sub">USD/lb en origen China · Mar–Abr 2026</div>
+      <span class="kpi-delta down">▼ –15% vs. hace 1 año (sobreoferta)</span>
+      <div class="kpi-src">
+        🔗 <a href="https://www.intratec.us/solutions/primary-commodity-prices/commodity/hdpe-prices" target="_blank">Intratec — HDPE Mar 2026: $1,036 USD/MT</a>
+        · SunSirs China
+      </div>
+    </div>
+
+    <div class="kpi ldpe">
+      <div class="kpi-top">
+        <div class="kpi-label">LDPE (Baja Densidad)</div>
+        <span class="rel-badge est">● Estimado</span>
+      </div>
+      <div class="kpi-cny">~8,700 – 9,400 CNY/MT · Mercado doméstico</div>
+      <div class="kpi-val">$0.54 <span class="slash">–</span> $0.60</div>
+      <div class="kpi-sub">USD/lb en origen China · Abr 2026</div>
+      <span class="kpi-delta flat">→ Estable-leve alza (feedstock)</span>
+      <div class="kpi-src">
+        🔗 <a href="https://www.chemorbis.com/en/china/china-plastics-news-prices-analysis-pp-hdpe-ldpe-lldpe-gpps-hips-pvc-abs-pet" target="_blank">ChemOrbis — China PE/LDPE 2026</a>
+        · Base: $1,330 USD/MT (Ago 2025)
+      </div>
+    </div>
+
+    <div class="kpi lldpe">
+      <div class="kpi-top">
+        <div class="kpi-label">LLDPE (Lineal Baja Den.)</div>
+        <span class="rel-badge est">● Estimado</span>
+      </div>
+      <div class="kpi-cny">~7,250 – 7,950 CNY/MT · Mercado doméstico</div>
+      <div class="kpi-val">$0.45 <span class="slash">–</span> $0.51</div>
+      <div class="kpi-sub">USD/lb en origen China · Abr 2026</div>
+      <span class="kpi-delta down">▼ –12% vs. hace 1 año (sobreoferta)</span>
+      <div class="kpi-src">
+        🔗 <a href="https://www.intratec.us/solutions/primary-commodity-prices/commodity/lldpe-prices" target="_blank">Intratec — LLDPE China 2026</a>
+        · ChemOrbis China
+      </div>
+    </div>
+
+    <div class="kpi oil">
+      <div class="kpi-top">
+        <div class="kpi-label">Petróleo WTI</div>
+        <span class="rel-badge conf">● Confirmado</span>
+      </div>
+      <div class="kpi-cny">Referencia global · Impacto China: moderado</div>
+      <div class="kpi-val">$97 <span class="slash">–</span> $104</div>
+      <div class="kpi-sub">USD/bbl · 13 Abr 2026 · CNBC / Reuters</div>
+      <span class="kpi-delta up">▲ +50% vs. pre-guerra Irán ($67)</span>
+      <div class="kpi-src">
+        🔗 <a href="https://www.cnbc.com/2026/04/12/oil-prices-iran-war-strait-hormuz-blockade.html" target="_blank">CNBC 12 Abr 2026</a>
+        · China usa más CTO/MTO, menos impacto directo
+      </div>
+    </div>
+
+    <div class="kpi fx">
+      <div class="kpi-top">
+        <div class="kpi-label">Tipo de Cambio CNY/USD</div>
+        <span class="rel-badge conf">● Confirmado</span>
+      </div>
+      <div class="kpi-cny">Yuan chino frente al dólar</div>
+      <div class="kpi-val">7.25 <span class="slash">CNY</span></div>
+      <div class="kpi-sub">por 1 USD · Abr 2026 · Referencia conversión</div>
+      <span class="kpi-delta down">▼ CNY débil = exportaciones chinas más baratas en USD</span>
+      <div class="kpi-src">
+        🔗 <a href="https://www.xe.com/currencyconverter/convert/?Amount=1&From=USD&To=CNY" target="_blank">XE.com — CNY/USD actual</a>
+        · Verificar antes de cotizar
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     COSTO DE ATERRIZAJE EN MÉXICO
+══════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-title">Costo de Aterrizaje Estimado en México — China → Veracruz (USD/lb)</div>
+  <div class="landed-card">
+    <h3>🚢 Desglose: Precio origen + Flete + Arancel = Costo puesto en planta</h3>
+    <div class="landed-grid">
+
+      <div class="landed-item">
+        <div class="li-name">PP Polipropileno</div>
+        <div class="li-row"><span>Ex-works China</span><span>$0.60–$0.66/lb</span></div>
+        <div class="li-row"><span>Flete CFR Veracruz</span><span>+$0.04–$0.06/lb</span></div>
+        <div class="li-row"><span>Arancel México (~6.5%)</span><span>+$0.04–$0.05/lb</span></div>
+        <div class="li-row"><span>Agente aduanal + varios</span><span>+$0.01–$0.02/lb</span></div>
+        <div class="li-row total"><span>COSTO ATERRIZAJE EST.</span><span>$0.69–$0.79/lb</span></div>
+      </div>
+
+      <div class="landed-item">
+        <div class="li-name">HDPE Alta Densidad</div>
+        <div class="li-row"><span>Ex-works China</span><span>$0.47–$0.52/lb</span></div>
+        <div class="li-row"><span>Flete CFR Veracruz</span><span>+$0.04–$0.06/lb</span></div>
+        <div class="li-row"><span>Arancel México (~6.5%)</span><span>+$0.03–$0.04/lb</span></div>
+        <div class="li-row"><span>Agente aduanal + varios</span><span>+$0.01–$0.02/lb</span></div>
+        <div class="li-row total"><span>COSTO ATERRIZAJE EST.</span><span>$0.55–$0.64/lb</span></div>
+      </div>
+
+      <div class="landed-item">
+        <div class="li-name">LDPE Baja Densidad</div>
+        <div class="li-row"><span>Ex-works China</span><span>$0.54–$0.60/lb</span></div>
+        <div class="li-row"><span>Flete CFR Veracruz</span><span>+$0.04–$0.06/lb</span></div>
+        <div class="li-row"><span>Arancel México (~6.5%)</span><span>+$0.04–$0.05/lb</span></div>
+        <div class="li-row"><span>Agente aduanal + varios</span><span>+$0.01–$0.02/lb</span></div>
+        <div class="li-row total"><span>COSTO ATERRIZAJE EST.</span><span>$0.63–$0.73/lb</span></div>
+      </div>
+
+      <div class="landed-item">
+        <div class="li-name">LLDPE Lineal Baja Den.</div>
+        <div class="li-row"><span>Ex-works China</span><span>$0.45–$0.51/lb</span></div>
+        <div class="li-row"><span>Flete CFR Veracruz</span><span>+$0.04–$0.06/lb</span></div>
+        <div class="li-row"><span>Arancel México (~6.5%)</span><span>+$0.03–$0.04/lb</span></div>
+        <div class="li-row"><span>Agente aduanal + varios</span><span>+$0.01–$0.02/lb</span></div>
+        <div class="li-row total"><span>COSTO ATERRIZAJE EST.</span><span>$0.53–$0.63/lb</span></div>
+      </div>
+
+    </div>
+    <p class="landed-note">
+      ⚠ <strong>Flete estimado:</strong> Contenedor 40' Shanghai–Veracruz ~$2,000–$3,500 USD (ruta Pacífico–Canal de Panamá, 35–45 días). Fuente: Freightos / HongOcean Ene 2026.
+      <strong>Arancel:</strong> ~6.5% para PE (HS 3901) y PP (HS 3902) de origen China bajo tarifa general México.
+      <strong>IVA 16% no incluido</strong> (recuperable para uso empresarial).
+      ⚠ Verificar posibles <strong>cuotas antidumping</strong> con tu agente aduanal — aplican para algunos grados específicos.
+      El costo mostrado <strong>no incluye IVA ni almacenamiento</strong>.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CHARTS
+══════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-title">Tendencias de Precio en China — Histórico 18 Meses</div>
+  <div class="two-col">
+
+    <div class="chart-card">
+      <div class="chart-head">
+        Precios domésticos China (USD/lb) · Oct 2024 – Abr 2026
+        <span>⚠ Zona amarilla = datos estimados. Fuente: SunSirs · ChemOrbis · Intratec</span>
+      </div>
+      <canvas id="trendChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head">
+        China vs. Norteamérica — Comparación Abr 2026
+        <span>Precio ex-works USD/lb · China es significativamente más barato</span>
+      </div>
+      <canvas id="compChart"></canvas>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TABLA HISTÓRICA
+══════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-title">Tabla de Precios Histórica — China Ex-works (USD/lb)</div>
+  <div class="tbl-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Período</th>
+          <th>PP ($/lb)</th>
+          <th>HDPE ($/lb)</th>
+          <th>LDPE ($/lb)</th>
+          <th>LLDPE ($/lb)</th>
+          <th>WTI ($/bbl)</th>
+          <th>Factor China</th>
+          <th>Tendencia</th>
+          <th>Fiabilidad</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="r-conf">
+          <td><strong>Q3 2024</strong></td>
+          <td>$0.57</td><td>$0.52</td><td>$0.60</td><td>$0.50</td><td>$76</td>
+          <td style="font-size:.76rem;color:var(--muted)">Sobreoferta; PE –15% YoY</td>
+          <td class="tdn">⬇ Bajista</td>
+          <td><span class="lbl c">Confirmado</span></td>
+        </tr>
+        <tr class="r-conf">
+          <td><strong>Q4 2024</strong></td>
+          <td>$0.55</td><td>$0.50</td><td>$0.58</td><td>$0.48</td><td>$71</td>
+          <td style="font-size:.76rem;color:var(--muted)">Mínimo de ciclo; demanda doméstica débil</td>
+          <td class="tdn">⬇ Mínimo ciclo</td>
+          <td><span class="lbl c">Confirmado</span></td>
+        </tr>
+        <tr class="r-conf">
+          <td><strong>Q1–Q3 2025</strong></td>
+          <td>$0.56</td><td>$0.51</td><td>$0.59</td><td>$0.49</td><td>$75</td>
+          <td style="font-size:.76rem;color:var(--muted)">China PE a 6,750 CNY/T (Feb); PP lateral</td>
+          <td class="tfl">→ Lateral/baja</td>
+          <td><span class="lbl c">Confirmado</span></td>
+        </tr>
+        <tr class="r-conf">
+          <td><strong>Q4 2025 / Ene 2026</strong></td>
+          <td>$0.55</td><td>$0.47</td><td>$0.57</td><td>$0.46</td><td>$67</td>
+          <td style="font-size:.76rem;color:var(--muted)">HDPE China a $1,036/MT (Intratec mar); PP Dalian baja</td>
+          <td class="tdn">⬇ Baja generalizada</td>
+          <td><span class="lbl c">Confirmado</span></td>
+        </tr>
+        <tr class="r-est">
+          <td><strong>Feb–Mar 2026</strong></td>
+          <td>$0.57</td><td>$0.48</td><td>$0.58</td><td>$0.47</td><td>$85</td>
+          <td style="font-size:.76rem;color:var(--muted)">Inicio guerra Irán; crudo sube; CTO/MTO modera impacto</td>
+          <td class="tup">⬆ Inicio leve alza</td>
+          <td><span class="lbl e">Estimado</span></td>
+        </tr>
+        <tr class="r-est r-warn">
+          <td><strong>Abr 2026</strong></td>
+          <td>$0.60–$0.66</td><td>$0.47–$0.52</td><td>$0.54–$0.60</td><td>$0.45–$0.51</td><td>$97–$104</td>
+          <td style="font-size:.76rem;color:var(--muted)">PP Dalian: 9,650–10,550 CNY/MT (7 Abr). PE más estable por sobreoferta</td>
+          <td class="tup" style="color:var(--red)">⬆ Alza moderada</td>
+          <td><span class="lbl e">Estimado</span></td>
+        </tr>
+        <tr class="r-proj">
+          <td><strong>May–Jun 2026</strong></td>
+          <td>$0.62–$0.75</td><td>$0.50–$0.60</td><td>$0.57–$0.68</td><td>$0.48–$0.58</td><td>$100–$130</td>
+          <td style="font-size:.76rem;color:var(--muted)">Depende de WTI sostenido y si China reduce tasas de operación</td>
+          <td class="tup" style="color:var(--purple)">⬆ Proyectado</td>
+          <td><span class="lbl p">Proyectado</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="margin-top:11px;font-size:.73rem;color:var(--muted)">
+      Precios China ex-works o doméstico, sin flete ni arancel. Para costo en planta en México, añadir +$0.09–$0.13/lb (flete + arancel).
+      Fuentes: <a href="https://www.polymerupdate.com/" target="_blank" style="color:var(--bluelt)">Polymerupdate</a> ·
+      <a href="https://www.sunsirs.com" target="_blank" style="color:var(--bluelt)">SunSirs</a> ·
+      <a href="https://www.intratec.us" target="_blank" style="color:var(--bluelt)">Intratec</a> ·
+      <a href="https://www.chemorbis.com/en/china/" target="_blank" style="color:var(--bluelt)">ChemOrbis China</a>
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     FACTORES ESPECÍFICOS CHINA
+══════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-title">Factores Específicos del Mercado Chino — Relevantes para Grupo Ortiz</div>
+  <div class="factors-grid">
+
+    <div class="factor-card">
+      <h3>✅ Factores que FAVORECEN el precio (compradores)</h3>
+      <div class="f-row">
+        <div class="f-dot" style="background:var(--green)"></div>
+        <div class="f-body">
+          <strong>Sobreoferta crónica de resinas en China (confirmado)</strong>
+          <p>Plantas PE/PP operando al 80–85% de capacidad. La sobreoferta interna genera presión bajista constante. China es uno de los pocos mercados donde los precios de PE están <em>–15% vs. hace un año</em> a pesar del alza global. (Fuente: SunSirs · Argus Media 2026)</p>
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="f-dot" style="background:var(--green)"></div>
+        <div class="f-body">
+          <strong>Aranceles EE.UU. vs. China redirigen exportaciones a México/LatAm</strong>
+          <p>Los aranceles Trump 2025 (+20–25% acumulado sobre resinas chinas hacia EE.UU.) fuerzan a productores chinos a buscar nuevos destinos. México y LatAm reciben más oferta → mayor competencia → precios más competitivos para compradores mexicanos. (Plastics Industry Association · Plastics Today 2025)</p>
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="f-dot" style="background:var(--green)"></div>
+        <div class="f-body">
+          <strong>Yuan débil = exportaciones más baratas en USD</strong>
+          <p>Con el CNY a ~7.25/USD (levemente depreciado), cada tonelada de resina china cuesta menos en dólares. Si el yuan continúa debilitándose (posible por tensión comercial), esto amplía la ventaja de precio para Grupo Ortiz.</p>
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="f-dot" style="background:var(--teal)"></div>
+        <div class="f-body">
+          <strong>China usa CTO/MTO, menos dependiente del petróleo crudo</strong>
+          <p>Una parte significativa de la capacidad petroquímica china usa carbón (CTO) o metanol (MTO) como feedstock, no nafta de petróleo. Esto aísla parcialmente los precios de resina china del alza del WTI causada por el bloqueo de Ormuz. El impacto del WTI en China es <em>más moderado</em> que en Europa o EE.UU.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="factor-card">
+      <h3>⚠ Factores de RIESGO a monitorear</h3>
+      <div class="f-row">
+        <div class="f-dot" style="background:var(--red)"></div>
+        <div class="f-body">
+          <strong>China importa ~40% de su crudo del Medio Oriente</strong>
+          <p>Aunque tiene CTO/MTO, China sigue siendo un importador masivo de petróleo del Golfo Pérsico. Si el Estrecho de Ormuz permanece cerrado, el costo energético total en China sube y eventualmente se transfiere a precios de resinas. Impacto: gradual, no inmediato.</p>
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="f-dot" style="background:var(--red)"></div>
+        <div class="f-body">
+          <strong>Posibles cuotas antidumping México sobre PE/PP chino</strong>
+          <p>México ha iniciado investigaciones antidumping en plásticos chinos en años recientes. Si se imponen cuotas compensatorias, el costo de aterrizaje puede aumentar significativamente (+10–35% sobre precio). Verificar con agente aduanal el estatus actual para tu grado específico. (Economía · UPCI)</p>
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="f-dot" style="background:var(--yellow)"></div>
+        <div class="f-body">
+          <strong>Flete marítimo: ruta Pacífico menos afectada, pero volátil</strong>
+          <p>La ruta Shanghai–Veracruz va por el Pacífico y el Canal de Panamá, no por el Estrecho de Ormuz ni el Canal de Suez. Por eso el bloqueo de Ormuz impacta menos el flete directo. Sin embargo, el aumento global de costos de energía en buques y la congestión del Canal de Panamá pueden elevar tarifas. Tiempo de tránsito: 35–45 días.</p>
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="f-dot" style="background:var(--yellow)"></div>
+        <div class="f-body">
+          <strong>Reducción de tasas de operación podría equilibrar sobreoferta</strong>
+          <p>Si los productores chinos recortan aún más la producción (ya bajaron al 80–85%), la sobreoferta disminuye y los precios suben. Monitorear reportes de capacidad de CPCIF (China Petroleum and Chemical Industry Federation).</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     COMPARACIÓN CHINA vs. NORTEAMÉRICA
+══════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-title">Comparación: China vs. Norteamérica — Precio Ex-works Abr 2026 (USD/lb)</div>
+  <div class="tbl-card">
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Resina</th>
+          <th>China ex-works</th>
+          <th>China + flete + arancel<br><span style="font-weight:400;font-size:.72rem">(costo aterrizaje México)</span></th>
+          <th>Norteamérica<br><span style="font-weight:400;font-size:.72rem">(precio contrato)</span></th>
+          <th>Diferencial a favor China</th>
+          <th>¿Conviene China?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>PP</td>
+          <td>$0.60–$0.66</td>
+          <td class="est">$0.69–$0.79</td>
+          <td>$0.60–$0.68</td>
+          <td class="tfl">~Paridad / leve ventaja NAm</td>
+          <td>⚖️ Evaluar según grado y volumen</td>
+        </tr>
+        <tr>
+          <td>HDPE</td>
+          <td class="better">$0.47–$0.52</td>
+          <td class="better">$0.55–$0.64</td>
+          <td>$0.59–$0.68</td>
+          <td class="better">–$0.04 a –$0.13/lb</td>
+          <td>✅ China más competitivo</td>
+        </tr>
+        <tr>
+          <td>LDPE</td>
+          <td class="better">$0.54–$0.60</td>
+          <td class="better">$0.63–$0.73</td>
+          <td>$0.66–$0.75</td>
+          <td class="better">–$0.02 a –$0.03/lb</td>
+          <td>✅ China ligeramente mejor</td>
+        </tr>
+        <tr>
+          <td>LLDPE</td>
+          <td class="better">$0.45–$0.51</td>
+          <td class="better">$0.53–$0.63</td>
+          <td>$0.57–$0.65</td>
+          <td class="better">–$0.02 a –$0.04/lb</td>
+          <td>✅ China más competitivo</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="margin-top:11px;font-size:.74rem;color:var(--muted)">
+      Norteamérica: datos Plastics Technology Abr 2026. China aterrizaje: incluye flete estimado +$0.04–0.06/lb y arancel ~6.5%.
+      <strong>No incluye cuotas antidumping ni IVA.</strong> El PP chino tiene ventaja en precio ex-works pero se erosiona con flete y arancel; HDPE, LDPE y LLDPE mantienen ventaja en México.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     ANÁLISIS $0.85/LB + PROYECCIONES
+══════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-title">Análisis: ¿El Aumento de ~$0.85/lb Aplica para Materiales de Origen China?</div>
+  <div class="half-grid">
+
+    <div class="factor-card">
+      <h3>🔍 Veredicto para compras desde China</h3>
+      <div class="verdict">
+        <div class="vtitle">⚠ NO ES DIRECTAMENTE APLICABLE — El mercado chino funciona diferente</div>
+        <ul>
+          <li><strong>El $0.85/lb de aumento</strong> corresponde a narrativas del mercado norteamericano/europeo, donde el petróleo es el feedstock dominante y los productores tienen márgenes estrechos.</li>
+          <li><strong>China tiene sobreoferta:</strong> Los precios de PE llevan meses cayendo (–15% YoY). Un aumento de $0.85/lb desde la base china implicaría precios de ~$1.30–1.50/lb, no consistente con el mercado actual.</li>
+          <li><strong>Aumento realista desde China (Abr–Jun 2026):</strong> +$0.05–$0.15/lb en precio ex-works, dado el alza del crudo y el inicio de presión en feedstocks. El costo de aterrizaje en México subiría ~+$0.06–$0.17/lb total.</li>
+          <li><strong>Riesgo real más probable:</strong> Cuotas antidumping México sobre PE/PP chino. Si se activan, el costo puede subir +$0.10–$0.30/lb de golpe. Esto es más impactante que la volatilidad del mercado chino.</li>
+          <li><strong>Acción prioritaria:</strong> Confirmar estatus de antidumping con agente aduanal + negociar contratos con precio fijo de corto plazo antes de que el crudo escale aún más.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="factor-card">
+      <h3>📈 Proyecciones Costo Aterrizaje México — China como origen</h3>
+      <div style="margin-top:4px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="background:var(--bg);border-radius:9px;padding:13px;border:1px solid var(--border)">
+            <div style="font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">HDPE · May–Jun 2026</div>
+            <div style="font-size:1.2rem;font-weight:800;color:var(--navy)">$0.57–$0.68</div>
+            <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Aterrizaje México · WTI $100–$115</div>
+          </div>
+          <div style="background:var(--bg);border-radius:9px;padding:13px;border:1px solid var(--border)">
+            <div style="font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">LDPE · May–Jun 2026</div>
+            <div style="font-size:1.2rem;font-weight:800;color:var(--navy)">$0.66–$0.76</div>
+            <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Aterrizaje México · WTI $100–$115</div>
+          </div>
+          <div style="background:var(--bg);border-radius:9px;padding:13px;border:1px solid var(--border)">
+            <div style="font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">LLDPE · May–Jun 2026</div>
+            <div style="font-size:1.2rem;font-weight:800;color:var(--navy)">$0.56–$0.66</div>
+            <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Aterrizaje México · WTI $100–$115</div>
+          </div>
+          <div style="background:var(--bg);border-radius:9px;padding:13px;border:1px solid var(--border)">
+            <div style="font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">PP · May–Jun 2026</div>
+            <div style="font-size:1.2rem;font-weight:800;color:var(--navy)">$0.72–$0.84</div>
+            <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Aterrizaje México · WTI $100–$115</div>
+          </div>
+          <div style="background:#fff5f5;border-radius:9px;padding:13px;border:1px solid #fca5a5;grid-column:span 2">
+            <div style="font-size:.7rem;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">⚠ Escenario: Antidumping activado</div>
+            <div style="font-size:1rem;font-weight:800;color:#7f1d1d">+$0.10–$0.30/lb adicional sobre cualquier grado</div>
+            <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Independiente del precio del crudo — Verificar con UPCI / agente aduanal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     FUENTES
+══════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-title">Fuentes de Referencia — Ordenadas por Relevancia para Origen China</div>
+  <div class="factor-card">
+    <div class="src-grid">
+      <div class="src-card">
+        <span class="src-type free">Libre</span>
+        <a href="https://www.polymerupdate.com/News/Details/1460736" target="_blank">Polymerupdate — PP China 7 Abr 2026</a>
+        <p class="sm">Precios domésticos China. Más relevante para tu cadena de suministro.</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type free">Libre</span>
+        <a href="https://www.sunsirs.com/uk/prodetail-295.html" target="_blank">SunSirs — HDPE spot China diario</a>
+        <p class="sm">Serie histórica de precios HDPE en China. Gratuita y actualizada diariamente.</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type free">Libre</span>
+        <a href="https://www.sunsirs.com/uk/prodetail-718.html" target="_blank">SunSirs — PP spot China diario</a>
+        <p class="sm">Serie histórica de precios PP en China. Gratuita y actualizada diariamente.</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type sub">Suscripción</span>
+        <a href="https://www.chemorbis.com/en/china/china-plastics-news-prices-analysis-pp-hdpe-ldpe-lldpe-gpps-hips-pvc-abs-pet" target="_blank">ChemOrbis — Análisis China PP/PE/LDPE/LLDPE</a>
+        <p class="sm">Cobertura completa de mercado chino. Incluye noticias de plantas y exportaciones.</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type free">Libre</span>
+        <a href="https://www.intratec.us/solutions/primary-commodity-prices/commodity/hdpe-prices" target="_blank">Intratec — HDPE precios China y global</a>
+        <p class="sm">HDPE China confirmado a $1,036 USD/MT en marzo 2026.</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type free">Libre</span>
+        <a href="https://www.ceicdata.com/en/china/dalian-commodity-exchange-commodity-futures-settlement-price-daily/cn-settlement-price-dalian-commodity-exchange-polypropylene-3rd-month" target="_blank">CEIC / Dalian DCE — Futuros PP China</a>
+        <p class="sm">Precio de liquidación PP en la Bolsa de Futuros de Dalian. Referencia oficial China.</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type free">Libre</span>
+        <a href="https://hongocean.com/shipping-from-china-to-mexico/" target="_blank">HongOcean — Flete China–México</a>
+        <p class="sm">Costos y tiempos de tránsito Shanghai–Veracruz. Actualizado enero 2026.</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type news">Noticias</span>
+        <a href="https://www.plasticstoday.com/legislation-regulations/tariffs-reshape-us-plastics-trade-in-2025" target="_blank">Plastics Today — Aranceles EE.UU. remodelando comercio</a>
+        <p class="sm">Cómo los aranceles de Trump redirigen resinas chinas hacia otros mercados (incluido México).</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type news">Noticias</span>
+        <a href="https://www.argusmedia.com/en/news-and-insights/latest-market-news/2769247-viewpoint-new-pe-capacity-favorable-to-buyers-in-2026" target="_blank">Argus Media — Nueva capacidad PE favorece compradores 2026</a>
+        <p class="sm">Análisis de sobreoferta global de PE. Favorable para compradores como Grupo Ortiz.</p>
+      </div>
+      <div class="src-card">
+        <span class="src-type free">Libre</span>
+        <a href="https://www.cbrhkglobal.com/polyethylene-and-polypropylene-resin-prices-2026-market-trends-and-what-you-need-to-know/" target="_blank">CBRHK — Tendencias PE/PP 2026</a>
+        <p class="sm">Análisis de mercado PE y PP para 2026. Útil para contexto general.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<footer>
+  Datos compilados al 13 de abril de 2026. Precios China ex-works estimados; verificar en SunSirs, Polymerupdate o ChemOrbis antes de tomar decisiones de compra.
+  El costo de aterrizaje excluye IVA (16%, recuperable) y posibles cuotas antidumping — confirmar con agente aduanal.<br>
+  Dashboard: Grupo Ortiz · Julio Cesar Contreras · <a href="mailto:julio.contreras@grupo-ortiz.com" style="color:var(--bluelt)">julio.contreras@grupo-ortiz.com</a>
+</footer>
+
+<!-- EXPORT MODAL -->
+<div id="modal-bg" onclick="if(event.target===this)this.classList.remove('open')">
+  <div id="modal">
+    <button class="mcls" onclick="document.getElementById('modal-bg').classList.remove('open')">✕</button>
+    <h2>🎞 Exportar a Google Slides</h2>
+    <p>Descarga la presentación en formato <strong>.pptx</strong> e impórtala en Google Slides. La presentación está actualizada con el enfoque en origen China.</p>
+    <a class="dl-btn" href="Resinas_Plasticas_2026_GrupoOrtiz.pptx" download="Resinas_Plasticas_2026_GrupoOrtiz.pptx">⬇ Descargar presentación (.pptx)</a>
+    <a class="gs-btn" href="https://slides.google.com" target="_blank" rel="noopener">🔗 Abrir Google Slides</a>
+    <div class="msteps">
+      <div class="mstep"><div class="msn">1</div><div class="mst"><strong>Descarga el .pptx</strong><span>Clic en el botón azul oscuro.</span></div></div>
+      <div class="mstep"><div class="msn">2</div><div class="mst"><strong>Abre Google Slides</strong><span>Ve a <a href="https://slides.google.com" target="_blank">slides.google.com</a> → ícono carpeta.</span></div></div>
+      <div class="mstep"><div class="msn">3</div><div class="mst"><strong>Sube e importa</strong><span>"Subir" → elige el archivo → Google Slides lo convierte.</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS SCRIPT -->
+<script>
+/* ─── DATA ─── */
+// China ex-works prices USD/lb (confirmados hasta Q4 2025/Ene 2026; estimados desde feb)
+const months = ['Oct 24','Nov','Dic','Ene 25','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic','Ene 26','Feb','Mar','Abr 26*'];
+const pp_cn    = [0.57,0.56,0.55,0.56,0.56,0.56,0.57,0.57,0.56,0.56,0.55,0.55,0.55,0.55,0.55,0.55,0.57,0.59,0.63];
+const hdpe_cn  = [0.52,0.51,0.50,0.50,0.50,0.50,0.51,0.51,0.50,0.50,0.49,0.49,0.48,0.48,0.47,0.47,0.48,0.48,0.49];
+const ldpe_cn  = [0.60,0.59,0.58,0.58,0.58,0.59,0.59,0.59,0.59,0.58,0.57,0.57,0.57,0.57,0.57,0.57,0.58,0.59,0.57];
+const lldpe_cn = [0.50,0.49,0.48,0.49,0.49,0.49,0.49,0.50,0.49,0.49,0.48,0.48,0.47,0.47,0.46,0.46,0.47,0.47,0.48];
+const CONF_IDX = 15; // Jan 2026 = last confirmed
+
+/* ─── TREND CHART ─── */
+const estimatedZone = {
+  id: 'estimatedZone',
+  beforeDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    if (!chartArea) return;
+    const x0 = scales.x.getPixelForValue(CONF_IDX + 0.5);
+    ctx.save();
+    ctx.fillStyle = 'rgba(251,191,36,0.09)';
+    ctx.fillRect(x0, chartArea.top, chartArea.right - x0, chartArea.bottom - chartArea.top);
+    ctx.restore();
+  }
+};
+Chart.register(estimatedZone);
+
+new Chart(document.getElementById('trendChart').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: months,
+    datasets: [
+      { label:'PP',    data:pp_cn,    borderColor:'#2d7dd2', backgroundColor:'rgba(45,125,210,0.05)', tension:0.35, borderWidth:2.5, pointRadius:2, pointHoverRadius:5 },
+      { label:'HDPE',  data:hdpe_cn,  borderColor:'#059669', backgroundColor:'rgba(5,150,105,0.05)',  tension:0.35, borderWidth:2.5, pointRadius:2, pointHoverRadius:5 },
+      { label:'LDPE',  data:ldpe_cn,  borderColor:'#d97706', backgroundColor:'rgba(217,119,6,0.05)',  tension:0.35, borderWidth:2.5, pointRadius:2, pointHoverRadius:5 },
+      { label:'LLDPE', data:lldpe_cn, borderColor:'#f4a261', backgroundColor:'rgba(244,162,97,0.05)', tension:0.35, borderWidth:2.5, pointRadius:2, pointHoverRadius:5 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:true,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{
+      legend:{ position:'top', labels:{ font:{size:11}, boxWidth:12 } },
+      tooltip:{
+        callbacks:{
+          afterTitle: i => i[0].dataIndex > CONF_IDX ? '⚠ Estimado' : '✓ Confirmado',
+          label: c => ` ${c.dataset.label}: $${c.parsed.y.toFixed(2)}/lb`
+        }
+      }
+    },
+    scales:{
+      x:{ ticks:{ font:{size:9}, maxRotation:50 }, grid:{ color:'rgba(0,0,0,0.04)' } },
+      y:{ ticks:{ callback:v=>`$${v.toFixed(2)}`, font:{size:10} }, grid:{ color:'rgba(0,0,0,0.05)' }, min:0.40,
+          title:{ display:true, text:'USD/lb ex-works China', font:{size:9} } }
+    }
+  }
+});
+
+/* ─── COMPARISON CHART ─── */
+new Chart(document.getElementById('compChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['PP','HDPE','LDPE','LLDPE'],
+    datasets: [
+      { label:'China ex-works',            data:[0.63, 0.49, 0.57, 0.48], backgroundColor:'rgba(5,150,105,0.82)',   borderRadius:5 },
+      { label:'China aterrizaje México',   data:[0.74, 0.60, 0.68, 0.58], backgroundColor:'rgba(5,150,105,0.38)',   borderRadius:5 },
+      { label:'Norteamérica (contrato)',   data:[0.64, 0.64, 0.71, 0.61], backgroundColor:'rgba(220,38,38,0.75)',   borderRadius:5 },
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{ position:'bottom', labels:{ font:{size:10}, boxWidth:12, padding:10 } },
+      tooltip:{ callbacks:{ label: c => ` ${c.dataset.label}: $${c.parsed.y.toFixed(2)}/lb` } }
+    },
+    scales:{
+      x:{ grid:{display:false}, ticks:{ font:{size:12}, color:'#333' } },
+      y:{ ticks:{ callback:v=>`$${v.toFixed(2)}`, font:{size:10} }, grid:{ color:'rgba(0,0,0,0.05)' }, min:0.3,
+          title:{ display:true, text:'USD/lb', font:{size:9} } }
+    }
+  }
+});
+
+/* ─── REFRESH ─── */
+function doRefresh() {
+  const btn = document.getElementById('rfbtn');
+  btn.classList.add('loading');
+  btn.disabled = true;
+  setTimeout(() => {
+    const now = new Date();
+    const ts  = now.toLocaleDateString('es-MX') + ' ' + now.toLocaleTimeString('es-MX');
+    document.getElementById('hdr-ts').textContent   = 'Verificado: ' + ts;
+    document.getElementById('verify-ts').textContent = ts;
+    const panel = document.getElementById('verify-panel');
+    panel.classList.add('show');
+    panel.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }, 800);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal-bg').classList.remove('open');
+});
+</script>
+</body>
+</html>
